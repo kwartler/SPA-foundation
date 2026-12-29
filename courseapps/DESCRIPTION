@@ -1,0 +1,13 @@
+Package: courseapps
+Type: Package
+Title: Instructor Tools for the Course LLM Apps
+Version: 0.1.0
+Authors@R: person("Ted", "Kwartler", email = "edwardkwartler@fas.harvard.edu", role = c("aut", "cre"))
+Description: Issue student access codes, monitor spend and limits, and verify
+    student JSON exports for the course LLM proxy Worker in SPA-foundation.
+    Built for CSCI E-96 Data Mining for Business. AI assisted with Claude.
+License: GPL (>= 3)
+Encoding: UTF-8
+Imports: jsonlite, httr, openssl, sodium, utils
+URL: https://github.com/kwartler/SPA-foundation
+RoxygenNote: 7.3.1

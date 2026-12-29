@@ -13,9 +13,7 @@ A project by [Ted Kwartler](https://tedkwartler.com/).
 | `shared/dmb-kit.js` | Front end kit every app copies: access code or own key, model list, streaming chat, cost meter, session saved in the browser, JSON export. |
 | `shared/dmb-theme.css` | Shared look (crimson, indigo, black). No university name or logo. |
 | `template/index.html` | Starter page for a new app: SEO head, JSON-LD, byline, static About and FAQ, footer link to tedkwartler.com. |
-| `tools/issue_codes.R` | Issue personal access codes from a roster CSV. |
-| `tools/admin.R` | Spend summary, usage data, caps, kill switch, code status. |
-| `tools/verify_exports.R` | Verify student exports before grading (signatures, edited text, shared files, totals). |
+| `courseapps/` | R package for the instructor: issue codes, spend summary, usage data, caps, kill switch, code status, and verifying student exports before grading. Install with `remotes::install_github("kwartler/SPA-foundation", subdir = "courseapps")`. Every function has a help page. |
 | `tools/make_signing_key.mjs` | Generate the Ed25519 signing key. |
 | `tools/public_keys.json` | Public keys by key id, used by the verifier. |
 
@@ -38,7 +36,7 @@ signed usage record returned with every answer, saved in the student's export
 
 ## One time setup (instructor)
 
-You need Node.js 18+ and a Cloudflare account. Run these from the `worker/` folder.
+You need Node.js 18+, a Cloudflare account, and the `courseapps` R package. In R, connect with `Sys.setenv(COURSEAPPS_API = "https://your-worker-url", COURSEAPPS_ADMIN_TOKEN = "...")`. Run these from the `worker/` folder.
 
 1. **Log in and create the database**
    ```
@@ -60,8 +58,8 @@ You need Node.js 18+ and a Cloudflare account. Run these from the `worker/` fold
    ```
 5. **Allowed sites.** List every app domain in `ALLOWED_ORIGINS` in `wrangler.toml`.
 6. **Deploy:** `npx wrangler deploy`. Optionally add a custom domain such as `api.yourdomain.com` in the Cloudflare dashboard (Worker, Settings, Domains and Routes).
-7. **Check models:** in R, `source("tools/admin.R"); checkModels()`. Fix any id that shows `available = FALSE` in `worker/src/config.js` and redeploy.
-8. **Codes:** `source("tools/issue_codes.R"); issueCodes("roster.csv", "~/Private/codes.csv")`. Add yourself with role `instructor` to test (instructors skip the per student caps). Share each student's code privately through Canvas.
+7. **Check models:** in R, `library(courseapps); checkModels()`. Fix any id that shows `available = FALSE` in `worker/src/config.js` and redeploy.
+8. **Codes:** `issueCodes("roster.csv", "~/Private/codes.csv")`. Rerun it any time to add late registrations; existing students keep their codes. Add yourself with role `instructor` to test (instructors skip the per student caps). Share each student's code privately through Canvas.
 
 ## Limits (change any time, no redeploy)
 
@@ -104,8 +102,8 @@ DMB.newSession();                                  // clear the saved session
 ## Grading
 
 ```r
-source("tools/verify_exports.R")
-res <- verifyFolder("~/Grading/model-comparison", "tools/public_keys.json", "~/Grading/mc_check.csv")
+library(courseapps)
+res <- verifyFolder("~/Grading/llmdif", "tools/public_keys.json", "~/Grading/llmdif_check.csv")
 subset(res$files, needs_review)
 ```
 
