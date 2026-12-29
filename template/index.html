@@ -146,8 +146,8 @@
     document.getElementById("export").addEventListener("click", function () {
       DMB.exportBundle({ reflection: document.getElementById("reflection").value });
     });
-    document.getElementById("reset").addEventListener("click", function () {
-      if (confirm("Clear this session from the browser? Download your submission first.")) DMB.newSession();
+    document.getElementById("reset").addEventListener("click", async function () {
+      if (await DMB.confirmModal("Clear and start over?", "This clears your work and session cost from this browser. Download your submission first.", "Clear everything")) DMB.newSession();
     });
   </script>
 </body>
