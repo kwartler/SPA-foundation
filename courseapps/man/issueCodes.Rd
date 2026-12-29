@@ -11,7 +11,9 @@ issueCodes(rosterPath, outPath, reissue = FALSE)
 \code{email}, \code{section} and optionally \code{role} (\code{"student"},
 \code{"ta"} or \code{"instructor"}; blank means student).}
 
-\item{outPath}{Character. Where to write the CSV of codes.}
+\item{outPath}{Character. Where to write the CSV of codes. If the file
+already exists, a date and time is added to the name instead of
+overwriting it.}
 
 \item{reissue}{Logical. \code{TRUE} replaces the codes of every student in
 the roster (use a one row roster to reissue a single student).}
