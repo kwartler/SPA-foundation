@@ -11,7 +11,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 # Comma separated list of every app domain allowed to call this Worker.
-ALLOWED_ORIGINS = "https://hagll.com,https://llmaid.com,https://llmba.com"
+ALLOWED_ORIGINS = "https://llmdif.com,https://www.llmdif.com,https://hagll.com,https://llmaid.com,https://llmba.com"
 SIGNING_KID = "2027s-1"
 SITE_URL = "https://tedkwartler.com"
 ALLOW_LOCALHOST = "0"

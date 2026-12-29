@@ -216,8 +216,13 @@
     if (!res.ok) {
       let j = {};
       try { j = await res.json(); } catch (e) { j = {}; }
-      const msg = j.message || (j.error && j.error.message) || ("Request failed (" + res.status + ").");
-      throw dmbError(j.error && typeof j.error === "string" ? j.error : "http_" + res.status, msg);
+      let msg = j.message || (j.error && j.error.message) || ("Request failed (" + res.status + ").");
+      const code = j.error && typeof j.error === "string" ? j.error : "http_" + res.status;
+      const limitCodes = ["student_daily_cap", "student_term_cap", "class_daily_cap", "class_term_cap", "kill_switch"];
+      if (m === "class" && limitCodes.includes(code)) {
+        msg += " To keep working now, choose \"My own OpenRouter key\" under Connect and use your own key.";
+      }
+      throw dmbError(code, msg);
     }
 
     let text = "", usage = null, modelUsed = opts.model, finish = null, signed = null;
