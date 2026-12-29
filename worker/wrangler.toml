@@ -8,6 +8,8 @@
 name = "dmb-course-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+workers_dev = true      # serves https://dmb-course-api.ted-labs.workers.dev
+preview_urls = false    # no extra preview copies of the API
 
 [vars]
 # Comma separated list of every app domain allowed to call this Worker.
