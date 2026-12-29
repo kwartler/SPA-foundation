@@ -312,7 +312,10 @@ async function chat(request, env, ctx, cors) {
 
   if (!up.ok) {
     let detail = "";
-    try { const j = await up.json(); detail = (j.error && j.error.message) || ""; } catch (e) { detail = ""; }
+    try {
+      const j = await up.json();
+      detail = errorDetail(j.error);
+    } catch (e) { detail = ""; }
     await logRow(env, meta, { status: "upstream_error:" + up.status });
     // Pass a short provider message (no headers, no key) so students can act on it.
     if (ownKey && (up.status === 401 || up.status === 402)) {
@@ -320,7 +323,8 @@ async function chat(request, env, ctx, cors) {
         message: up.status === 402 ? "Your OpenRouter account is out of credit. Add credit or switch back to the class code." :
           "OpenRouter rejected your key. Check it, or switch back to the class code." }, 502);
     }
-    return json({ error: "upstream_error", status: up.status, message: ("The model provider returned an error. " + detail).slice(0, 300) }, 502);
+    return json({ error: "upstream_error", status: up.status,
+      message: ("This model's provider returned an error (" + up.status + "). " + detail + " Try again, or pick another model.").slice(0, 400) }, 502);
   }
 
   if (!stream) {
@@ -337,7 +341,7 @@ async function chat(request, env, ctx, cors) {
   const pump = async () => {
     const reader = up.body.getReader();
     const dec = new TextDecoder();
-    let buf = "", text = "", usage = null, modelUsed = null, fin = null, aborted = false;
+    let buf = "", text = "", usage = null, modelUsed = null, fin = null, aborted = false, streamError = "";
     const send = async (str) => {
       if (aborted) return;
       try { await writer.write(enc.encode(str)); } catch (e) { aborted = true; ac.abort(); }
@@ -361,6 +365,7 @@ async function chat(request, env, ctx, cors) {
               if (ch && ch.finish_reason) fin = ch.finish_reason;
               if (j.model) modelUsed = j.model;
               if (j.usage) usage = j.usage;
+              if (j.error) streamError = errorDetail(j.error) || "The provider stopped with an error.";
             } catch (e) { /* pass partial or non JSON lines through untouched */ }
             await send(line + "\n\n");
           } else if (line.startsWith(":")) {
@@ -375,7 +380,7 @@ async function chat(request, env, ctx, cors) {
     }
     const rec = await finalize(env, meta, {
       text: text, usage: usage, model_used: modelUsed, finish_reason: fin,
-      status: aborted ? "client_abort" : "ok"
+      status: aborted ? "client_abort" : (streamError ? "upstream_error:stream" : "ok")
     });
     await send("event: dmb_usage\ndata: " + JSON.stringify(rec) + "\n\n");
     await send("data: [DONE]\n\n");
@@ -386,6 +391,18 @@ async function chat(request, env, ctx, cors) {
     status: 200,
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" }
   });
+}
+
+// Short, safe description of an OpenRouter error object (never includes keys).
+function errorDetail(err) {
+  if (!err) return "";
+  const parts = [];
+  if (err.metadata && err.metadata.provider_name) parts.push("Provider: " + err.metadata.provider_name + ".");
+  let raw = err.metadata && err.metadata.raw;
+  if (raw && typeof raw !== "string") { try { raw = JSON.stringify(raw); } catch (e) { raw = ""; } }
+  const msg = raw || err.message || "";
+  if (msg) parts.push(String(msg).replace(/\s+/g, " ").slice(0, 200));
+  return parts.join(" ");
 }
 
 function estimateCost(model, inTok, outTok) {
@@ -422,6 +439,8 @@ async function finalize(env, meta, r) {
     model_used: r.model_used || meta.model_requested,
     input_tokens: inTok,
     output_tokens: outTok,
+    reasoning_tokens: Number((u.completion_tokens_details && u.completion_tokens_details.reasoning_tokens) || 0),
+    cached_tokens: Number((u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) || 0),
     cost_usd: round6(cost),
     cost_estimated: estimated,
     finish_reason: r.finish_reason || null,

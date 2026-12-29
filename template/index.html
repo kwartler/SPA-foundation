@@ -47,13 +47,17 @@
 </head>
 <body>
   <header class="dmb-header">
-    <h1>{{APP_TITLE}}</h1>
-    <p class="dmb-byline">A project by <a href="https://tedkwartler.com/">Ted Kwartler</a></p>
+    <div class="dmb-header-inner">
+      <p class="kicker">{{KICKER}}</p>
+      <h1><span class="grad">{{DOMAIN}}</span></h1>
+      <p class="dmb-tagline">{{ONE_SENTENCE_DESCRIPTION}}</p>
+      <p class="dmb-byline">A project by <a href="https://tedkwartler.com/" target="_blank" rel="noopener">Ted Kwartler</a></p>
+    </div>
   </header>
 
   <main class="dmb-main">
-    <section class="dmb-card" aria-labelledby="access-h">
-      <h2 id="access-h">Connect</h2>
+    <section class="dmb-card">
+      <p class="kicker">connect</p>
       <div id="dmb-access"></div>
     </section>
 
@@ -94,8 +98,8 @@
   </main>
 
   <footer class="dmb-footer">
-    <p>This project is created by <a href="https://tedkwartler.com/">Tedkwartler.com</a></p>
-    <p>&copy; <span id="dmb-year">2027</span> Ted Kwartler</p>
+    <span>This project is created by <a href="https://tedkwartler.com/" target="_blank" rel="noopener">Tedkwartler.com</a></span>
+    <span>&copy; <span id="dmb-year">2027</span> Ted Kwartler</span>
   </footer>
 
   <script src="dmb-kit.js"></script>

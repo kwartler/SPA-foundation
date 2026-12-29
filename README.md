@@ -11,7 +11,7 @@ A project by [Ted Kwartler](https://tedkwartler.com/).
 |------|------------|
 | `worker/` | The course LLM proxy (Cloudflare Worker + D1). Holds the OpenRouter key as a secret, checks each student's access code, enforces budgets, logs usage (no prompt text) and signs every call. |
 | `shared/dmb-kit.js` | Front end kit every app copies: access code or own key, model list, streaming chat, cost meter, session saved in the browser, JSON export. |
-| `shared/dmb-theme.css` | Shared look (crimson, indigo, black). No university name or logo. |
+| `shared/dmb-theme.css` | Shared look matching tedkwartler.com (dark, lime and magenta). No university name or logo. |
 | `template/index.html` | Starter page for a new app: SEO head, JSON-LD, byline, static About and FAQ, footer link to tedkwartler.com. |
 | `courseapps/` | R package for the instructor: issue codes, spend summary, usage data, caps, kill switch, code status, and verifying student exports before grading. Install with `remotes::install_github("kwartler/SPA-foundation", subdir = "courseapps")`. Every function has a help page. |
 | `tools/make_signing_key.mjs` | Generate the Ed25519 signing key. |
