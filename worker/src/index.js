@@ -60,7 +60,7 @@ function corsHeaders(request, env) {
   if (!ok && env.ALLOW_LOCALHOST === "1" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) ok = true;
   const h = {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-DMB-App, X-DMB-Assignment, X-DMB-Version",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-DMB-App, X-DMB-Assignment, X-DMB-Version, X-OpenRouter-Key",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -140,7 +140,9 @@ async function authStudent(request, env) {
 async function spend(env, studentId) {
   const d = today();
   const row = await env.DB.prepare(
-    "SELECT COALESCE(SUM(CASE WHEN day = ? THEN cost_usd END),0) AS today, COALESCE(SUM(cost_usd),0) AS term, " +
+    "SELECT COALESCE(SUM(CASE WHEN day = ? AND key_mode = 'class' THEN cost_usd END),0) AS today, " +
+    "COALESCE(SUM(CASE WHEN key_mode = 'class' THEN cost_usd END),0) AS term, " +
+    "COALESCE(SUM(CASE WHEN key_mode = 'own' THEN cost_usd END),0) AS own_term, " +
     "COALESCE(SUM(CASE WHEN ts >= ? THEN 1 END),0) AS last_min FROM usage WHERE student_id = ?"
   ).bind(d, new Date(Date.now() - 60000).toISOString(), studentId).first();
   return row;
@@ -148,7 +150,7 @@ async function spend(env, studentId) {
 
 async function classSpend(env) {
   const row = await env.DB.prepare(
-    "SELECT COALESCE(SUM(CASE WHEN day = ? THEN cost_usd END),0) AS today, COALESCE(SUM(cost_usd),0) AS term FROM usage"
+    "SELECT COALESCE(SUM(CASE WHEN day = ? THEN cost_usd END),0) AS today, COALESCE(SUM(cost_usd),0) AS term FROM usage WHERE key_mode = 'class'"
   ).bind(today()).first();
   return row;
 }
@@ -180,14 +182,19 @@ function denied(reason, status = 403) {
   return json({ error: reason, message: MESSAGES[reason] || reason }, status);
 }
 
-async function checkAccess(env, st, s) {
+async function checkAccess(env, st, s, ownKey) {
   if (st.status === "suspended") return "suspended";
   if (st.status === "revoked") return "revoked";
   const exp = st.expires_at || s.term_end;
   if (exp && today() >= exp) return "expired";
   const privileged = st.role === "instructor";
-  if (s.kill_switch === "1" && !privileged) return "kill_switch";
   const mine = await spend(env, st.student_id);
+  if (ownKey) {
+    // The student's own key pays: only identity and the rate limit apply.
+    if (!privileged && mine.last_min >= Number(s.requests_per_minute)) return "rate_limit";
+    return null;
+  }
+  if (s.kill_switch === "1" && !privileged) return "kill_switch";
   if (!privileged) {
     const caps = capsFor(st, s);
     if (mine.last_min >= Number(s.requests_per_minute)) return "rate_limit";
@@ -225,6 +232,7 @@ async function me(request, env) {
     spent_today_usd: round6(mine.today), spent_term_usd: round6(mine.term),
     daily_cap_usd: caps.daily, term_cap_usd: caps.term,
     remaining_term_usd: round6(Math.max(0, caps.term - mine.term)),
+    own_key_spent_term_usd: round6(mine.own_term),
     paused: s.kill_switch === "1"
   });
 }
@@ -254,7 +262,12 @@ async function chat(request, env, ctx, cors) {
     return json({ error: "bad_request", message: "messages must be a non empty array." }, 400);
   }
 
-  const block = await checkAccess(env, st, s);
+  const ownKey = String(request.headers.get("X-OpenRouter-Key") || "").trim();
+  if (ownKey && !/^sk-or-[A-Za-z0-9_-]{10,}$/.test(ownKey)) {
+    return json({ error: "bad_own_key", message: "That does not look like an OpenRouter key (it should start with sk-or-)." }, 400);
+  }
+  const keyMode = ownKey ? "own" : "class";
+  const block = await checkAccess(env, st, s, !!ownKey);
   if (block) {
     const status = block === "rate_limit" ? 429 : 403;
     return denied(block, status);
@@ -272,7 +285,8 @@ async function chat(request, env, ctx, cors) {
   const meta = {
     request_id: crypto.randomUUID(), started: Date.now(), student: st, app_id: appId,
     assignment_id: assignmentId, app_version: appVersion, model_requested: model,
-    prompt_chars: messagesJson.length, prompt_sha256: await sha256Hex(messagesJson), streamed: stream
+    prompt_chars: messagesJson.length, prompt_sha256: await sha256Hex(messagesJson), streamed: stream,
+    key_mode: keyMode
   };
 
   const base = env.OPENROUTER_BASE || "https://openrouter.ai/api/v1";
@@ -283,7 +297,7 @@ async function chat(request, env, ctx, cors) {
       method: "POST",
       signal: ac.signal,
       headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+        "Authorization": "Bearer " + (ownKey || env.OPENROUTER_API_KEY),
         "Content-Type": "application/json",
         "HTTP-Referer": env.SITE_URL || "https://tedkwartler.com",
         "X-Title": "CSCI E-96 course apps"
@@ -301,6 +315,11 @@ async function chat(request, env, ctx, cors) {
     try { const j = await up.json(); detail = (j.error && j.error.message) || ""; } catch (e) { detail = ""; }
     await logRow(env, meta, { status: "upstream_error:" + up.status });
     // Pass a short provider message (no headers, no key) so students can act on it.
+    if (ownKey && (up.status === 401 || up.status === 402)) {
+      return json({ error: "own_key_rejected", status: up.status,
+        message: up.status === 402 ? "Your OpenRouter account is out of credit. Add credit or switch back to the class code." :
+          "OpenRouter rejected your key. Check it, or switch back to the class code." }, 502);
+    }
     return json({ error: "upstream_error", status: up.status, message: ("The model provider returned an error. " + detail).slice(0, 300) }, 502);
   }
 
@@ -407,6 +426,7 @@ async function finalize(env, meta, r) {
     cost_estimated: estimated,
     finish_reason: r.finish_reason || null,
     status: r.status,
+    key_mode: meta.key_mode,
     prompt_sha256: meta.prompt_sha256,
     response_sha256: responseSha
   };
@@ -425,14 +445,14 @@ async function logRow(env, meta, f) {
   await env.DB.prepare(
     "INSERT INTO usage (request_id, ts, day, student_id, section, app_id, assignment_id, app_version, endpoint, model_requested, model_used, " +
     "input_tokens, output_tokens, total_tokens, cost_usd, cost_estimated, ttfb_ms, total_ms, streamed, status, finish_reason, " +
-    "prompt_chars, response_chars, prompt_sha256, response_sha256, seq) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    "prompt_chars, response_chars, prompt_sha256, response_sha256, seq, key_mode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
   ).bind(
     meta.request_id, ts, ts.slice(0, 10), meta.student.student_id, meta.student.section || null, meta.app_id, meta.assignment_id,
     meta.app_version, "chat", meta.model_requested, f.model_used || null,
     f.input_tokens || 0, f.output_tokens || 0, (f.input_tokens || 0) + (f.output_tokens || 0),
     Number(f.cost_usd || 0), f.cost_estimated || 0, meta.ttfb || null, Date.now() - meta.started, meta.streamed ? 1 : 0,
     f.status, f.finish_reason || null, meta.prompt_chars, f.response_chars || 0, meta.prompt_sha256, f.response_sha256 || null,
-    f.seq || null
+    f.seq || null, meta.key_mode || "class"
   ).run();
 }
 
@@ -513,7 +533,8 @@ async function admin(request, env, url) {
   if (p === "summary" && m === "GET") {
     const rows = await env.DB.prepare(
       "SELECT s.student_id, s.name, s.section, s.role, s.status, s.last_used_at, COUNT(u.id) AS calls, " +
-      "COALESCE(SUM(u.cost_usd),0) AS cost_usd, COALESCE(SUM(u.total_tokens),0) AS tokens, " +
+      "COALESCE(SUM(CASE WHEN u.key_mode = 'class' THEN u.cost_usd END),0) AS cost_usd, " +
+      "COALESCE(SUM(CASE WHEN u.key_mode = 'own' THEN u.cost_usd END),0) AS own_key_cost_usd, COALESCE(SUM(u.total_tokens),0) AS tokens, " +
       "COUNT(DISTINCT u.app_id) AS apps_used FROM students s LEFT JOIN usage u ON u.student_id = s.student_id " +
       "GROUP BY s.student_id ORDER BY cost_usd DESC"
     ).all();

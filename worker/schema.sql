@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS usage (
   response_chars   INTEGER,
   prompt_sha256    TEXT,
   response_sha256  TEXT,
-  seq              INTEGER
+  seq              INTEGER,
+  key_mode         TEXT NOT NULL DEFAULT 'class'     -- class (course key pays) | own (student's key pays)
 );
 
 CREATE INDEX IF NOT EXISTS idx_usage_student_day ON usage (student_id, day);
