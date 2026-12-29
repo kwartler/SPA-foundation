@@ -19,4 +19,4 @@ ALLOW_LOCALHOST = "0"
 [[d1_databases]]
 binding = "DB"
 database_name = "dmb-course"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "84895f05-f853-4759-9731-b320c435ba6c"
