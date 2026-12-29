@@ -1,0 +1,8 @@
+# AI assisted with Claude
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+codes*.csv
+roster*.csv
+.DS_Store

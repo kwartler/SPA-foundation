@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- AI assisted with Claude -->
+<!-- Starter page for a course app. Copy this folder into a new app repo, then
+     replace every {{PLACEHOLDER}}. Keep the About, FAQ, byline and footer as
+     static HTML so search engines and AI crawlers can read them. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{APP_TITLE}} | A project by Ted Kwartler</title>
+  <meta name="description" content="{{ONE_SENTENCE_DESCRIPTION}}">
+  <meta name="author" content="Ted Kwartler">
+  <link rel="canonical" href="https://{{DOMAIN}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{APP_TITLE}}">
+  <meta property="og:description" content="{{ONE_SENTENCE_DESCRIPTION}}">
+  <meta property="og:url" content="https://{{DOMAIN}}/">
+  <meta property="og:image" content="https://{{DOMAIN}}/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="dmb-theme.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://{{DOMAIN}}/#app",
+        "name": "{{APP_TITLE}}",
+        "url": "https://{{DOMAIN}}/",
+        "description": "{{ONE_SENTENCE_DESCRIPTION}}",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "dateModified": "{{YYYY-MM-DD}}",
+        "author": { "@id": "https://tedkwartler.com/#ted" },
+        "creator": { "@id": "https://tedkwartler.com/#ted" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://tedkwartler.com/#ted",
+        "name": "Ted Kwartler",
+        "url": "https://tedkwartler.com/"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="dmb-header">
+    <h1>{{APP_TITLE}}</h1>
+    <p class="dmb-byline">A project by <a href="https://tedkwartler.com/">Ted Kwartler</a></p>
+  </header>
+
+  <main class="dmb-main">
+    <section class="dmb-card" aria-labelledby="access-h">
+      <h2 id="access-h">Connect</h2>
+      <div id="dmb-access"></div>
+    </section>
+
+    <!-- APP AREA: replace this demo with the real app. -->
+    <section class="dmb-card" aria-labelledby="app-h">
+      <h2 id="app-h">Try it</h2>
+      <div class="dmb-access-row">
+        <select id="model" aria-label="Model"></select>
+        <button class="dmb-btn" id="send" type="button">Send</button>
+        <span>Session cost <span class="dmb-meter" id="dmb-cost">$0.00000</span></span>
+      </div>
+      <textarea id="prompt" aria-label="Prompt">In two sentences, what is a confusion matrix?</textarea>
+      <p id="err" class="dmb-error" role="alert"></p>
+      <div id="out" class="dmb-output" aria-live="polite"></div>
+    </section>
+
+    <section class="dmb-card" aria-labelledby="submit-h">
+      <h2 id="submit-h">Submit</h2>
+      <label for="reflection">Reflection</label>
+      <textarea id="reflection" placeholder="What did you learn? What would you do differently?"></textarea>
+      <div class="dmb-access-row">
+        <button class="dmb-btn" id="export" type="button">Download my submission (JSON)</button>
+        <button class="dmb-btn dmb-btn-ghost" id="reset" type="button">Start a new session</button>
+      </div>
+      <p class="dmb-status">Upload the downloaded file to Canvas exactly as it was saved. Editing the file is an academic integrity violation.</p>
+    </section>
+
+    <!-- STATIC CONTENT for search and AI answers: 150 to 300 words plus a short FAQ. -->
+    <section class="dmb-card dmb-about" aria-labelledby="about-h">
+      <h2 id="about-h">About {{APP_TITLE}}</h2>
+      <p>{{ABOUT_PARAGRAPH_1}}</p>
+      <p>{{ABOUT_PARAGRAPH_2}}</p>
+      <h2>FAQ</h2>
+      <details><summary>{{FAQ_Q1}}</summary><p>{{FAQ_A1}}</p></details>
+      <details><summary>{{FAQ_Q2}}</summary><p>{{FAQ_A2}}</p></details>
+      <details><summary>Is my data stored?</summary><p>Your prompts and responses stay in your browser until you download them. The course service records usage (model, tokens, cost and time), not the text of your prompts.</p></details>
+    </section>
+  </main>
+
+  <footer class="dmb-footer">
+    <p>This project is created by <a href="https://tedkwartler.com/">Tedkwartler.com</a></p>
+    <p>&copy; <span id="dmb-year">2027</span> Ted Kwartler</p>
+  </footer>
+
+  <script src="dmb-kit.js"></script>
+  <script>
+    // AI assisted with Claude
+    DMB.init({
+      appId: "{{APP_ID}}",
+      assignmentId: "{{ASSIGNMENT_ID}}",
+      appVersion: "0.1.0",
+      apiBase: "{{API_BASE}}"   // the course Worker URL, for example https://api.example.com
+    });
+
+    (async function () {
+      const sel = document.getElementById("model");
+      try {
+        const ms = await DMB.models();
+        for (const m of ms) {
+          const o = document.createElement("option");
+          o.value = m.id; o.textContent = m.label;
+          sel.appendChild(o);
+        }
+      } catch (e) {
+        document.getElementById("err").textContent = "Could not load the model list.";
+      }
+    })();
+
+    document.getElementById("send").addEventListener("click", async function () {
+      const btn = this, out = document.getElementById("out"), err = document.getElementById("err");
+      err.textContent = ""; out.textContent = ""; btn.disabled = true;
+      try {
+        await DMB.chat({
+          model: document.getElementById("model").value,
+          messages: [{ role: "user", content: document.getElementById("prompt").value }],
+          stream: true,
+          onDelta: function (d, all) { out.textContent = all; }
+        });
+      } catch (e) {
+        err.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("export").addEventListener("click", function () {
+      DMB.exportBundle({ reflection: document.getElementById("reflection").value });
+    });
+    document.getElementById("reset").addEventListener("click", function () {
+      if (confirm("Clear this session from the browser? Download your submission first.")) DMB.newSession();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# AI assisted with Claude
+# Course LLM proxy Worker. Secrets are NOT in this file. Set them with:
+#   npx wrangler secret put OPENROUTER_API_KEY
+#   npx wrangler secret put SIGNING_PRIVATE_KEY   (JWK from tools/make_signing_key.mjs)
+#   npx wrangler secret put ADMIN_TOKEN
+#   npx wrangler secret put CODE_PEPPER
+
+name = "dmb-course-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Comma separated list of every app domain allowed to call this Worker.
+ALLOWED_ORIGINS = "https://hagll.com,https://llmaid.com,https://llmba.com"
+SIGNING_KID = "2027s-1"
+SITE_URL = "https://tedkwartler.com"
+ALLOW_LOCALHOST = "0"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dmb-course"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
