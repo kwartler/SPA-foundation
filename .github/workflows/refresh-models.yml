@@ -1,0 +1,57 @@
+# AI assisted with Claude
+# Monthly refresh of OpenRouter's model catalog and a check of the Worker allowlist.
+# Commits data/openrouter_models.csv when it changes, and opens (or comments on)
+# an issue when an allowlisted model disappears or its price moves more than 20%.
+# Run it by hand any time: Actions tab, "Refresh OpenRouter models", Run workflow.
+name: Refresh OpenRouter models
+
+on:
+  schedule:
+    - cron: "17 11 1 * *"   # 11:17 UTC on the 1st of each month (6:17 am ET)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch catalog and check allowlist
+        run: node tools/refresh_models.mjs
+
+      - name: Commit catalog if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/openrouter_models.csv
+          if git diff --cached --quiet; then
+            echo "Catalog unchanged."
+          else
+            git commit -m "data: monthly OpenRouter model catalog $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Open or update an issue when the allowlist needs attention
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(cat model_report_status.txt 2>/dev/null)" != "attention" ]; then
+            echo "Allowlist OK."
+            exit 0
+          fi
+          TITLE="Model allowlist needs attention"
+          NUM=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file model_report.md
+          else
+            gh issue create --title "$TITLE" --body-file model_report.md
+          fi

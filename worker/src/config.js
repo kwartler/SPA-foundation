@@ -5,7 +5,7 @@
 
 // Default values for the settings table. Any key set in D1 overrides these.
 export const DEFAULT_SETTINGS = {
-  kill_switch: "0",             // "1" pauses all student traffic
+  kill_switch: "0",             // "1" pauses all student traffic on the course key
   term_end: "2027-05-16",       // codes stop working on this date (UTC)
   student_daily_cap_usd: "1.00",
   student_term_cap_usd: "5.00",
@@ -16,27 +16,32 @@ export const DEFAULT_SETTINGS = {
   max_body_bytes: "200000"
 };
 
-// Model allowlist. Prices are fallbacks only (USD per million tokens);
-// the Worker prefers the cost OpenRouter returns with each response.
-// CHECK THESE IDS AT THE START OF TERM: GET /api/admin/check-models
+// Model allowlist, chosen Dec 29, 2026 from OpenRouter's live catalog
+// (data/openrouter_models.csv, refreshed monthly by a GitHub Action).
+// Prices are fallbacks only (USD per million tokens); the Worker prefers the
+// cost OpenRouter returns with each response.
+// Check at the start of term and after edits: checkModels() in R.
 export const MODELS = {
-  "google/gemini-2.5-flash":               { label: "Gemini 2.5 Flash",   tier: "class",   in_per_m: 0.30, out_per_m: 2.50 },
-  "google/gemini-2.5-flash-lite":          { label: "Gemini 2.5 Flash Lite", tier: "class", in_per_m: 0.10, out_per_m: 0.40 },
-  "openai/gpt-4o-mini":                    { label: "GPT-4o mini",        tier: "class",   in_per_m: 0.15, out_per_m: 0.60 },
-  "anthropic/claude-haiku-4.5":            { label: "Claude Haiku 4.5",   tier: "class",   in_per_m: 1.00, out_per_m: 5.00 },
-  "meta-llama/llama-3.3-70b-instruct":     { label: "Llama 3.3 70B",      tier: "class",   in_per_m: 0.13, out_per_m: 0.40 },
-  "deepseek/deepseek-chat":                { label: "DeepSeek V3",        tier: "class",   in_per_m: 0.30, out_per_m: 0.85 },
-  "google/gemini-2.5-pro":                 { label: "Gemini 2.5 Pro",     tier: "premium", in_per_m: 1.25, out_per_m: 10.00 },
-  "openai/gpt-5":                          { label: "GPT-5",              tier: "premium", in_per_m: 1.25, out_per_m: 10.00 },
-  "anthropic/claude-sonnet-4.5":           { label: "Claude Sonnet 4.5",  tier: "premium", in_per_m: 3.00, out_per_m: 15.00 }
+  // Class tier: cheap, current, one per lab, mix of closed and open weight.
+  "google/gemini-3.5-flash-lite":  { label: "Gemini 3.5 Flash Lite", tier: "class",   in_per_m: 0.30,  out_per_m: 2.50 },
+  "openai/gpt-6-luna":             { label: "GPT-6 Luna",            tier: "class",   in_per_m: 0.10,  out_per_m: 0.50 },
+  "anthropic/claude-haiku-5.5":    { label: "Claude Haiku 5.5",      tier: "class",   in_per_m: 0.10,  out_per_m: 0.50 },
+  "deepseek/deepseek-v4.1-flash":  { label: "DeepSeek V4.1 Flash",   tier: "class",   in_per_m: 0.05,  out_per_m: 0.24 },
+  "qwen/qwen3.8-flash":            { label: "Qwen3.8 Flash",         tier: "class",   in_per_m: 0.15,  out_per_m: 0.47 },
+  "mistralai/mistral-5-flash":     { label: "Mistral 5 Flash",       tier: "class",   in_per_m: 0.084, out_per_m: 0.24 },
+  "meta-llama/llama-4-maverick":   { label: "Llama 4 Maverick",      tier: "class",   in_per_m: 0.35,  out_per_m: 1.00 },
+  // Premium tier: current mid flagship models, similar price band, comparison app only.
+  "google/gemini-4-hydrogen":      { label: "Gemini 4 Hydrogen",     tier: "premium", in_per_m: 1.50,  out_per_m: 7.50 },
+  "openai/gpt-6.2-sol":            { label: "GPT-6.2 Sol",           tier: "premium", in_per_m: 2.00,  out_per_m: 10.00 },
+  "anthropic/claude-sonnet-5.6":   { label: "Claude Sonnet 5.6",     tier: "premium", in_per_m: 2.00,  out_per_m: 10.00 }
 };
+
+const CLASS_MODELS = Object.keys(MODELS).filter(id => MODELS[id].tier === "class");
+const ALL_MODELS = Object.keys(MODELS);
 
 // Which models each app may use. "default" applies to any app not listed.
 // Premium models are only open to apps that list them.
 export const APPS = {
-  "default": { models: ["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite", "openai/gpt-4o-mini",
-                        "anthropic/claude-haiku-4.5", "meta-llama/llama-3.3-70b-instruct", "deepseek/deepseek-chat"] },
-  "model-comparison": { models: ["google/gemini-2.5-flash", "google/gemini-2.5-flash-lite", "openai/gpt-4o-mini",
-                                 "anthropic/claude-haiku-4.5", "meta-llama/llama-3.3-70b-instruct", "deepseek/deepseek-chat",
-                                 "google/gemini-2.5-pro", "openai/gpt-5", "anthropic/claude-sonnet-4.5"] }
+  "default": { models: CLASS_MODELS },
+  "model-comparison": { models: ALL_MODELS }
 };

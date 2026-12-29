@@ -6,3 +6,5 @@ node_modules/
 codes*.csv
 roster*.csv
 .DS_Store
+model_report.md
+model_report_status.txt
