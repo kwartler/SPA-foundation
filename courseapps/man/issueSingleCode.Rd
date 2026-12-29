@@ -2,33 +2,27 @@
 % Please edit documentation in R/codes.R
 \name{issueSingleCode}
 \alias{issueSingleCode}
-\title{Get one person's access code in one line}
+\title{Get one person's access code}
 \usage{
-issueSingleCode(studentId, name, role = "student", section = "", email = "")
+issueSingleCode(who, instructor = FALSE)
 }
 \arguments{
-\item{studentId}{Character. A unique id, for example \code{"ted"} or a student's email.}
+\item{who}{Character. The person, for example \code{"Ted Kwartler"} or a
+student's email. Used to track their spending and to match their submissions.}
 
-\item{name}{Character. Shown in the apps as "Signed in as ...".}
-
-\item{role}{Character. \code{"student"}, \code{"ta"} or \code{"instructor"}
-(instructors skip the per student caps and the kill switch).}
-
-\item{section}{Character. Optional section label.}
-
-\item{email}{Character. Optional email.}
+\item{instructor}{Logical. \code{TRUE} for you or your TA: skips the per
+student limits and the kill switch.}
 }
 \value{
 Invisibly, the code (also printed).
 }
 \description{
-Creates (or replaces) the access code for a single person and prints it.
-No CSV needed. Use it for yourself, your TA, or one late registration.
-Running it again gives the person a new code and the old one stops working.
+Creates (or replaces) the access code for one person and prints it.
+Running it again gives that person a new code and the old one stops working.
 }
 \examples{
 \dontrun{
-myCode <- issueSingleCode("ted", "Ted Kwartler", role = "instructor")
-issueSingleCode("jdoe@g.harvard.edu", "Jane Doe")
+issueSingleCode("Ted Kwartler", instructor = TRUE)
+issueSingleCode("jdoe@g.harvard.edu")
 }
 }

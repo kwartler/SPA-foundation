@@ -2,40 +2,29 @@
 % Please edit documentation in R/codes.R
 \name{issueCodes}
 \alias{issueCodes}
-\title{Issue personal access codes from a roster}
+\title{Issue access codes for the whole class}
 \usage{
-issueCodes(rosterPath, outPath, reissue = FALSE)
+issueCodes(students, outPath)
 }
 \arguments{
-\item{rosterPath}{Character. CSV with columns \code{student_id}, \code{name},
-\code{email}, \code{section} and optionally \code{role} (\code{"student"},
-\code{"ta"} or \code{"instructor"}; blank means student).}
+\item{students}{Character vector of emails or names, or the path to a CSV
+whose first column holds them (for example the Canvas roster export).}
 
-\item{outPath}{Character. Where to write the CSV of codes. If the file
-already exists, a date and time is added to the name instead of
-overwriting it.}
-
-\item{reissue}{Logical. \code{TRUE} replaces the codes of every student in
-the roster (use a one row roster to reissue a single student).}
+\item{outPath}{Character. Where to write the CSV of codes.}
 }
 \value{
-Invisibly, a data frame with \code{student_id}, \code{name},
-  \code{email} and \code{code}.
+Invisibly, a data frame of \code{student} and \code{code}.
 }
 \description{
-Sends the roster to the course Worker, which creates a code for each new
-student and stores only a hash of it. Run it again any time: students who
-already have a code keep it (shown as \code{"(unchanged)"}) unless
-\code{reissue = TRUE}. Codes are shown once, so keep the output file private
-(never in a repo) and send codes to students through Canvas.
-}
-\details{
-Needs \code{COURSEAPPS_API} and \code{COURSEAPPS_ADMIN_TOKEN} set with
-\code{Sys.setenv()}.
+Give it the students (emails or names) and it writes their codes to a CSV.
+Safe to rerun with the full list: students who already have a code keep it
+(shown as \code{"(unchanged)"}), so only late registrations get new ones.
+Codes are shown once, so keep the file private and send codes through Canvas.
+An existing output file is never overwritten; a date and time is added to the name.
 }
 \examples{
 \dontrun{
-Sys.setenv(COURSEAPPS_API = "https://api.example.com", COURSEAPPS_ADMIN_TOKEN = "...")
-issueCodes("roster_spring2027.csv", "~/Private/codes_spring2027.csv")
+issueCodes(c("jdoe@g.harvard.edu", "asmith@g.harvard.edu"), "~/Private/codes.csv")
+issueCodes("~/Private/canvas_roster.csv", "~/Private/codes.csv")
 }
 }

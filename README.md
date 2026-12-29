@@ -60,7 +60,7 @@ You need Node.js 18+, a Cloudflare account, and the `courseapps` R package. In R
 5. **Allowed sites.** List every app domain in `ALLOWED_ORIGINS` in `wrangler.toml`.
 6. **Deploy:** `npx wrangler deploy`. Optionally add a custom domain such as `api.yourdomain.com` in the Cloudflare dashboard (Worker, Settings, Domains and Routes).
 7. **Check models:** in R, `library(courseapps); checkModels()`. Fix any id that shows `available = FALSE` in `worker/src/config.js` and redeploy.
-8. **Codes:** `issueCodes("roster.csv", "~/Private/codes.csv")`. Rerun it any time to add late registrations; existing students keep their codes. Add yourself with role `instructor` to test (instructors skip the per student caps). Share each student's code privately through Canvas.
+8. **Codes:** for yourself, `issueSingleCode("Ted Kwartler", instructor = TRUE)`. For the class, `issueCodes(c("a@g.harvard.edu", "b@g.harvard.edu"), "~/Private/codes.csv")` or pass a roster CSV whose first column is the student emails. Rerun it any time for late registrations; existing students keep their codes. Share each code privately through Canvas.
 
 ## Limits (change any time, no redeploy)
 
