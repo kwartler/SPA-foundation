@@ -31,7 +31,7 @@ signed usage record returned with every answer, saved in the student's export
 ```
 
 * **Class mode (default):** students paste a personal access code once per site. Calls go through the Worker.
-* **Own key mode:** a student can use their own OpenRouter key. Calls go straight to OpenRouter and the export is marked unverified.
+* **Own key mode:** a student can switch to their own OpenRouter key, for example after hitting a class limit. With their access code still saved, calls go through the Worker using the student's key: the class caps and kill switch do not apply, your budget is untouched, and the calls are still logged and signed (marked `key_mode: "own"`), so grading checks work the same. The student's key is passed through for each call and never stored or logged. Without an access code, calls go straight to OpenRouter and are not verified.
 * **Integrity:** each call's record (student, app, model, tokens, cost, and SHA-256 hashes of the exact prompt and response) is signed by the Worker. Editing the prompt or response text, or copying another student's calls, is detected by `verify_exports.R`.
 
 ## One time setup (instructor)
@@ -47,6 +47,7 @@ You need Node.js 18+, a Cloudflare account, and the `courseapps` R package. In R
    ```
    npx wrangler d1 execute dmb-course --remote --file=schema.sql
    ```
+   If your database was created before Dec 29, 2026, also run `--file=migrations/001_key_mode.sql`.
 2. **OpenRouter key.** In OpenRouter create a key only for this course, with a credit limit (start around $300), and turn off auto top up.
 3. **Signing key.** From the repo root run `node tools/make_signing_key.mjs`. Copy the PRIVATE JWK for the next step, and put the public `x` value in `tools/public_keys.json` under the key id in `wrangler.toml` (`SIGNING_KID`).
 4. **Secrets** (typed into the prompt, never saved in a file):
@@ -119,4 +120,4 @@ subset(res$files, needs_review)
 
 ## Privacy
 
-The Worker stores, per call: student id, section, app, model, token counts, cost, timing, status, character counts and SHA-256 hashes of the prompt and response. It does not store prompt or response text. Student work stays in the browser until the student downloads it.
+The Worker stores, per call: student id, section, app, model, token counts, cost, timing, status, character counts and SHA-256 hashes of the prompt and response. It does not store prompt or response text, and never stores a student's own OpenRouter key. Student work stays in the browser until the student downloads it.

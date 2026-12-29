@@ -16,7 +16,8 @@ A list with \code{file} (one row summary data frame) and
   \code{steps} (one row per call with \code{ok} and \code{problem}).
 }
 \description{
-Checks every step's Worker signature, that the prompt and response text
+Checks every step's Worker signature (calls paid with the course key or with
+the student's own key both carry one when routed through the Worker), that the prompt and response text
 still match the signed hashes, that each record belongs to the student and
 app named in the file, and that no step is duplicated. Recomputes the
 totals from the signed records.

@@ -68,7 +68,8 @@ loadPublicKeys <- function(path = NULL) {
 
 #' Verify one student export
 #'
-#' Checks every step's Worker signature, that the prompt and response text
+#' Checks every step's Worker signature (calls paid with the course key or with
+#' the student's own key both carry one when routed through the Worker), that the prompt and response text
 #' still match the signed hashes, that each record belongs to the student and
 #' app named in the file, and that no step is duplicated. Recomputes the
 #' totals from the signed records.
@@ -112,20 +113,22 @@ verifyFile <- function(path, keys) {
       if (!is.null(rec)) {
         cost <- cost + as.numeric(rec$cost_usd)
         reqId <- rec$request_id
+        keyMode <- ifelse(is.null(rec$key_mode), "class", rec$key_mode)
         seqNo <- ifelse(is.null(rec$seq), NA, rec$seq)
         model <- rec$model_used
       } else {
         reqId <- NA
+        keyMode <- ifelse(is.null(st$key_mode), NA, st$key_mode)
         seqNo <- NA
         model <- ifelse(is.null(st$model), NA, st$model)
       }
       rows[[i]] <- data.frame(file = basename(path), student_id = sid, step = i, model = model,
-                              request_id = reqId, seq = seqNo, ok = problem == "",
+                              request_id = reqId, seq = seqNo, key_mode = keyMode, ok = problem == "",
                               problem = problem, stringsAsFactors = FALSE)
     }
   } else {
     rows[[1]] <- data.frame(file = basename(path), student_id = sid, step = NA, model = NA,
-                            request_id = NA, seq = NA, ok = FALSE, problem = "no steps",
+                            request_id = NA, seq = NA, key_mode = NA, ok = FALSE, problem = "no steps",
                             stringsAsFactors = FALSE)
   }
   stepDf <- do.call(rbind, rows)
@@ -146,6 +149,7 @@ verifyFile <- function(path, keys) {
     steps = length(steps),
     verified_steps = sum(stepDf$ok, na.rm = TRUE),
     failed_steps = sum(!stepDf$ok, na.rm = TRUE),
+    own_key_steps = sum(stepDf$key_mode %in% "own"),
     verified_cost_usd = round(cost, 6),
     claimed_cost_usd = claimedCost,
     totals_match = isTRUE(all.equal(round(cost, 6), round(claimedCost, 6), tolerance = 1e-6)),
@@ -167,7 +171,7 @@ verifyFile <- function(path, keys) {
 #'   reads the live key from \code{COURSEAPPS_API}.
 #' @param outCsv Character or NULL. If given, the per file summary is written here.
 #' @return A list with \code{files} (one row per submission, including
-#'   \code{shared_calls} and \code{needs_review}) and \code{steps} (one row per call).
+#'   \code{own_key_steps}, \code{shared_calls} and \code{needs_review}) and \code{steps} (one row per call).
 #' @examples
 #' \dontrun{
 #' res <- verifyFolder("~/Grading/llmdif", "SPA-foundation/tools/public_keys.json")
@@ -186,7 +190,7 @@ verifyFolder <- function(folder, keysPath = NULL, outCsv = NULL) {
       r <- tryCatch(verifyFile(paths[i], keys), error = function(e) {
         message("Could not read ", basename(paths[i]), ": ", conditionMessage(e))
         return(list(file = data.frame(file = basename(paths[i]), student_id = NA, student_name = NA, app_id = NA,
-                                      key_mode = NA, steps = NA, verified_steps = NA, failed_steps = 1,
+                                      key_mode = NA, steps = NA, verified_steps = NA, failed_steps = 1, own_key_steps = NA,
                                       verified_cost_usd = NA, claimed_cost_usd = NA, totals_match = FALSE,
                                       exported_at = NA, has_reflection = NA, stringsAsFactors = FALSE),
                     steps = NULL))
@@ -207,8 +211,8 @@ verifyFolder <- function(folder, keysPath = NULL, outCsv = NULL) {
     } else {
       steps <- steps
     }
-    files$needs_review <- is.na(files$key_mode) | files$failed_steps > 0 | !files$totals_match |
-      files$shared_calls > 0 | files$key_mode != "class"
+    files$needs_review <- is.na(files$steps) | files$failed_steps > 0 | !files$totals_match |
+      files$shared_calls > 0
     if (!is.null(outCsv)) {
       utils::write.csv(files, outCsv, row.names = FALSE)
     } else {

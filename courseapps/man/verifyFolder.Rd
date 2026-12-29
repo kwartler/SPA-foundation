@@ -16,7 +16,7 @@ reads the live key from \code{COURSEAPPS_API}.}
 }
 \value{
 A list with \code{files} (one row per submission, including
-  \code{shared_calls} and \code{needs_review}) and \code{steps} (one row per call).
+  \code{own_key_steps}, \code{shared_calls} and \code{needs_review}) and \code{steps} (one row per call).
 }
 \description{
 Runs \code{\link{verifyFile}} on every \code{.json} file in a folder and
