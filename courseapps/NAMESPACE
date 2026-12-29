@@ -3,7 +3,7 @@
 export(checkModels)
 export(getSettings)
 export(issueCodes)
-export(issueOne)
+export(issueSingleCode)
 export(killSwitch)
 export(loadPublicKeys)
 export(setCodeStatus)

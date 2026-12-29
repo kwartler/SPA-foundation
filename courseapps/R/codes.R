@@ -80,11 +80,11 @@ issueCodes <- function(rosterPath, outPath, reissue = FALSE) {
 #' @return Invisibly, the code (also printed).
 #' @examples
 #' \dontrun{
-#' myCode <- issueOne("ted", "Ted Kwartler", role = "instructor")
-#' issueOne("jdoe@g.harvard.edu", "Jane Doe")
+#' myCode <- issueSingleCode("ted", "Ted Kwartler", role = "instructor")
+#' issueSingleCode("jdoe@g.harvard.edu", "Jane Doe")
 #' }
 #' @export
-issueOne <- function(studentId, name, role = "student", section = "", email = "") {
+issueSingleCode <- function(studentId, name, role = "student", section = "", email = "") {
   one <- list(list(student_id = as.character(studentId), name = name, email = email,
                    section = as.character(section), role = role))
   txt <- adminCall("roster", "POST", list(students = one, reissue = TRUE))

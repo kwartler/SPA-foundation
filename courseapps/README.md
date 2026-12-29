@@ -24,7 +24,7 @@ Sys.setenv(COURSEAPPS_API = "https://api.yourdomain.com",
 
 | Function | What it does |
 |----------|--------------|
-| `issueOne(studentId, name, role)` | Get one person's code in one line (you, a TA, a late registration). Prints the code. |
+| `issueSingleCode(studentId, name, role)` | Get one person's code in one line (you, a TA, a late registration). Prints the code. |
 | `issueCodes(rosterPath, outPath, reissue = FALSE)` | Create access codes from a roster CSV. Safe to rerun; existing students keep their codes. |
 | `spendSummary()` | Spend and activity per student, plus class totals. |
 | `usageData(from, to)` | Every call as a data frame (no prompt text). |
