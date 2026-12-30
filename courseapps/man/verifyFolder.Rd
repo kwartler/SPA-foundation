@@ -20,8 +20,8 @@ A list with \code{files} (one row per submission, including
 }
 \description{
 Runs \code{\link{verifyFile}} on every \code{.json} file in a folder and
-also flags any signed call that appears in more than one file (a shared
-export). Use the \code{needs_review} column to decide what to look at.
+also flags any signed call that appears in files from more than one
+student (a shared export). One student's several files from one session are fine. Use the \code{needs_review} column to decide what to look at.
 }
 \examples{
 \dontrun{

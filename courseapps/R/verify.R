@@ -163,8 +163,8 @@ verifyFile <- function(path, keys) {
 #' Verify a folder of student exports before grading
 #'
 #' Runs \code{\link{verifyFile}} on every \code{.json} file in a folder and
-#' also flags any signed call that appears in more than one file (a shared
-#' export). Use the \code{needs_review} column to decide what to look at.
+#' also flags any signed call that appears in files from more than one
+#' student (a shared export). One student's several files from one session are fine. Use the \code{needs_review} column to decide what to look at.
 #'
 #' @param folder Character. Folder of downloaded submissions.
 #' @param keysPath Character or NULL. Path to \code{public_keys.json}; NULL
@@ -202,8 +202,13 @@ verifyFolder <- function(folder, keysPath = NULL, outCsv = NULL) {
     steps <- do.call(rbind, stepRows)
     files$shared_calls <- 0
     if (!is.null(steps) && nrow(steps) > 0) {
-      ids <- steps$request_id[!is.na(steps$request_id)]
-      shared <- unique(ids[duplicated(ids)])
+      # A call is shared only when files from different students carry it. One student
+      # exporting several files from the same session (one per task or scenario) is fine.
+      ok <- !is.na(steps$request_id)
+      owners <- tapply(steps$student_id[ok], steps$request_id[ok], function(x) {
+        return(length(unique(x)))
+      })
+      shared <- names(owners)[owners > 1]
       steps$shared_call <- steps$request_id %in% shared
       for (i in 1:nrow(files)) {
         files$shared_calls[i] <- sum(steps$shared_call[steps$file == files$file[i]])
