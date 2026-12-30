@@ -13,7 +13,7 @@ preview_urls = false    # no extra preview copies of the API
 
 [vars]
 # Comma separated list of every app domain allowed to call this Worker.
-ALLOWED_ORIGINS = "https://llmdif.com,https://www.llmdif.com,https://hagll.com,https://llmaid.com,https://llmba.com"
+ALLOWED_ORIGINS = "https://llmdif.com,https://www.llmdif.com,https://hagll.com,https://llmaid.com,https://www.llmaid.com,https://llmchk.com,https://www.llmchk.com,https://llmba.com,https://www.llmba.com"
 SIGNING_KID = "2027s-1"
 SITE_URL = "https://tedkwartler.com"
 ALLOW_LOCALHOST = "0"
