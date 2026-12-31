@@ -1,0 +1,17 @@
+# APPNAME.com
+
+> One sentence on what the tool does, at the topic level (never list the errors an assignment plants).
+
+Built by [Ted Kwartler](https://tedkwartler.com/), a data scientist, executive and Harvard Extension School instructor. Free to use in a web browser.
+
+## How it works
+- Step one.
+- Step two.
+- Step three.
+
+## FAQ
+- Question? Short answer, same as the page FAQ.
+
+## Links
+- [App](https://APPNAME.com/): the tool, with an About section and FAQ
+- [Ted Kwartler](https://tedkwartler.com/): author, data scientist and executive

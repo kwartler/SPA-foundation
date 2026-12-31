@@ -13,6 +13,7 @@ A project by [Ted Kwartler](https://tedkwartler.com/).
 | `shared/dmb-kit.js` | Front end kit every app copies: access code or own key, model list, streaming chat, cost meter, session saved in the browser, JSON export. |
 | `shared/dmb-theme.css` | Shared look matching tedkwartler.com (dark, lime and magenta). No university name or logo. |
 | `template/index.html` | Starter page for a new app: SEO head, JSON-LD, byline, static About and FAQ, footer link to tedkwartler.com. |
+| `template/llms.txt` | Starter llms.txt for AI agents and browsers: summary, how it works, FAQ, links. Keep it at the topic level. |
 | `courseapps/` | R package for the instructor: issue codes, spend summary, usage data, caps, kill switch, code status, and verifying student exports before grading. Install with `remotes::install_github("kwartler/SPA-foundation", subdir = "courseapps")`. Every function has a help page. |
 | `tools/make_signing_key.mjs` | Generate the Ed25519 signing key. |
 | `tools/public_keys.json` | Public keys by key id, used by the verifier. |
@@ -81,7 +82,7 @@ Per student overrides: `setStudentCaps("s123", termCap = 10)`. Model allowlists 
 
 ## Making a new app
 
-1. Create the app repo, copy `shared/dmb-kit.js`, `shared/dmb-theme.css` and `template/index.html` into it.
+1. Create the app repo, copy `shared/dmb-kit.js`, `shared/dmb-theme.css`, `template/index.html` and `template/llms.txt` into it (llms.txt goes in `public/` next to robots.txt and sitemap.xml).
 2. Replace every `{{PLACEHOLDER}}` in `index.html`: title, one sentence description, domain, app id, assignment id, and `API_BASE` (the Worker URL).
 3. Add the app id and its models to `APPS` in `worker/src/config.js` if it needs anything beyond the default list, and add its domain to `ALLOWED_ORIGINS`. Redeploy the Worker.
 4. Build the app in the APP AREA using `DMB.chat()`, `DMB.addArtifact()` and `DMB.exportBundle()`.
